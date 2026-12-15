@@ -1,0 +1,8 @@
+{
+  "name": "EEE LAB",
+  "description": "Practical learning platform, virtual electrical laboratory, interactive circuit simulator, component library, and engineering project hub for B.Tech EEE students.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

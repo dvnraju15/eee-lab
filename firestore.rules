@@ -1,0 +1,350 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'dvnraju15@gmail.com'
+      );
+    }
+
+    function isValidStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is string);
+    }
+
+    function isValidOptionalUrl(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidStudentProfile(data, userId) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'academicYear', 'completedExperiments',
+        'savedLessons', 'bookmarkedProjects', 'recentlyViewed', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'displayName', 'academicYear', 'completedExperiments',
+        'savedLessons', 'bookmarkedProjects', 'recentlyViewed', 'createdAt', 'updatedAt'
+      ]) &&
+      data.uid is string && data.uid == userId && isValidId(data.uid) &&
+      data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+      data.academicYear in ['1st Year', '2nd Year', '3rd Year', '4th Year', 'Diploma', 'Enthusiast'] &&
+      isValidStringList(data.completedExperiments, 100) &&
+      isValidStringList(data.savedLessons, 100) &&
+      isValidStringList(data.bookmarkedProjects, 100) &&
+      isValidStringList(data.recentlyViewed, 20) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateInfo(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt', 'updatedAt']) &&
+      data.keys().hasOnly(['uid', 'email', 'createdAt', 'updatedAt']) &&
+      data.uid is string && data.uid == userId && isValidId(data.uid) &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidQuizAttempt(data, userId) {
+      return data.keys().hasAll(['uid', 'quizId', 'quizTitle', 'subject', 'score', 'totalQuestions', 'createdAt']) &&
+      data.keys().hasOnly(['uid', 'quizId', 'quizTitle', 'subject', 'score', 'totalQuestions', 'createdAt']) &&
+      data.uid is string && data.uid == userId && isValidId(data.uid) &&
+      data.quizId is string && isValidId(data.quizId) && data.quizId.size() <= 80 &&
+      data.quizTitle is string && data.quizTitle.size() >= 1 && data.quizTitle.size() <= 140 &&
+      data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 80 &&
+      data.score is number && data.totalQuestions is number &&
+      data.totalQuestions >= 1 && data.totalQuestions <= 100 &&
+      data.score >= 0 && data.score <= data.totalQuestions &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidAdminRecord(data, userId) {
+      return data.keys().hasAll(['uid', 'grantedBy', 'createdAt']) &&
+      data.keys().hasOnly(['uid', 'grantedBy', 'createdAt']) &&
+      data.uid is string && data.uid == userId && isValidId(data.uid) &&
+      data.grantedBy is string && isValidId(data.grantedBy) &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidCustomSubject(data) {
+      return data.keys().hasAll(['title', 'year', 'summary', 'practicalFocus', 'applications', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+      data.keys().hasOnly(['title', 'year', 'summary', 'practicalFocus', 'applications', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+      data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+      data.year in ['First Year', 'Second Year', 'Third Year', 'Fourth Year'] &&
+      data.summary is string && data.summary.size() >= 5 && data.summary.size() <= 600 &&
+      data.practicalFocus is string && data.practicalFocus.size() >= 5 && data.practicalFocus.size() <= 600 &&
+      isValidStringList(data.applications, 15) &&
+      data.published is bool &&
+      data.createdBy is string && isValidId(data.createdBy) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidCustomExperiment(data) {
+      return data.keys().hasAll(['title', 'module', 'objective', 'components', 'workingPrinciple', 'steps', 'expectedObservations', 'applications', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+      data.keys().hasOnly(['title', 'module', 'objective', 'components', 'workingPrinciple', 'steps', 'expectedObservations', 'applications', 'diagramUrl', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+      data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+      data.module in ['Basic Electrical', 'Electronics', 'Electrical Machines', 'Power Electronics'] &&
+      data.objective is string && data.objective.size() >= 5 && data.objective.size() <= 500 &&
+      isValidStringList(data.components, 20) &&
+      data.workingPrinciple is string && data.workingPrinciple.size() >= 5 && data.workingPrinciple.size() <= 1200 &&
+      isValidStringList(data.steps, 15) &&
+      data.expectedObservations is string && data.expectedObservations.size() >= 5 && data.expectedObservations.size() <= 800 &&
+      isValidStringList(data.applications, 15) &&
+      (!('diagramUrl' in data) || isValidOptionalUrl(data.diagramUrl, 400)) &&
+      data.published is bool &&
+      data.createdBy is string && isValidId(data.createdBy) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidCustomProject(data) {
+      return data.keys().hasAll(['title', 'difficulty', 'overview', 'problemStatement', 'components', 'workingExplanation', 'applications', 'expectedOutcome', 'safetyNote', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+      data.keys().hasOnly(['title', 'difficulty', 'overview', 'problemStatement', 'components', 'workingExplanation', 'applications', 'expectedOutcome', 'safetyNote', 'imageUrl', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+      data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+      data.difficulty in ['Beginner', 'Intermediate', 'Advanced'] &&
+      data.overview is string && data.overview.size() >= 5 && data.overview.size() <= 600 &&
+      data.problemStatement is string && data.problemStatement.size() >= 5 && data.problemStatement.size() <= 600 &&
+      isValidStringList(data.components, 20) &&
+      data.workingExplanation is string && data.workingExplanation.size() >= 5 && data.workingExplanation.size() <= 1200 &&
+      isValidStringList(data.applications, 15) &&
+      data.expectedOutcome is string && data.expectedOutcome.size() >= 5 && data.expectedOutcome.size() <= 600 &&
+      data.safetyNote is string && data.safetyNote.size() >= 5 && data.safetyNote.size() <= 400 &&
+      (!('imageUrl' in data) || isValidOptionalUrl(data.imageUrl, 400)) &&
+      data.published is bool &&
+      data.createdBy is string && isValidId(data.createdBy) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidCustomQuiz(data) {
+      return data.keys().hasAll(['subject', 'question', 'options', 'correctIndex', 'explanation', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+      data.keys().hasOnly(['subject', 'question', 'options', 'correctIndex', 'explanation', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+      data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 80 &&
+      data.question is string && data.question.size() >= 5 && data.question.size() <= 400 &&
+      data.options is list && data.options.size() == 4 && data.options[0] is string &&
+      data.correctIndex is number && data.correctIndex >= 0 && data.correctIndex <= 3 &&
+      data.explanation is string && data.explanation.size() >= 5 && data.explanation.size() <= 600 &&
+      data.published is bool &&
+      data.createdBy is string && isValidId(data.createdBy) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidCustomResource(data) {
+      return data.keys().hasAll(['title', 'category', 'summary', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+      data.keys().hasOnly(['title', 'category', 'summary', 'url', 'imageUrl', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+      data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+      data.category is string && data.category.size() >= 2 && data.category.size() <= 60 &&
+      data.summary is string && data.summary.size() >= 5 && data.summary.size() <= 600 &&
+      (!('url' in data) || isValidOptionalUrl(data.url, 400)) &&
+      (!('imageUrl' in data) || isValidOptionalUrl(data.imageUrl, 400)) &&
+      data.published is bool &&
+      data.createdBy is string && isValidId(data.createdBy) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Student Learning Profiles
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if isValidId(userId) && isVerified() && isOwner(userId) &&
+        isValidStudentProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isVerified() &&
+        isValidStudentProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            isOwner(userId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'academicYear', 'completedExperiments',
+              'savedLessons', 'bookmarkedProjects', 'recentlyViewed', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+
+      // Isolated Student PII
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+        allow create: if isValidId(userId) && isValidId(docId) && docId == 'account' &&
+          isVerified() && isOwner(userId) &&
+          isValidPrivateInfo(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(docId) && docId == 'account' &&
+          isVerified() && isValidPrivateInfo(incoming(), userId) &&
+          incoming().uid == existing().uid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time && (
+            isAdmin() || (
+              isOwner(userId) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt'])
+            )
+          );
+        allow delete: if isValidId(userId) && isValidId(docId) && isAdmin();
+      }
+
+      // Student Quiz Attempts
+      match /quizAttempts/{attemptId} {
+        allow get: if isValidId(userId) && isValidId(attemptId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+        allow create: if isValidId(userId) && isValidId(attemptId) &&
+          isVerified() && isOwner(userId) &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          isValidQuizAttempt(incoming(), userId) &&
+          incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(attemptId) && (isOwner(userId) || isAdmin());
+      }
+    }
+
+    // 2. Admin Registry
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isAdmin() &&
+        isValidAdminRecord(incoming(), userId) &&
+        incoming().grantedBy == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // 3. Admin-Managed Catalog Collections
+    match /customSubjects/{subjectId} {
+      allow get: if isValidId(subjectId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isValidId(subjectId) && isAdmin() &&
+        isValidCustomSubject(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(subjectId) && isAdmin() &&
+        isValidCustomSubject(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'year', 'summary', 'practicalFocus', 'applications', 'published', 'updatedAt'
+        ]);
+      allow delete: if isValidId(subjectId) && isAdmin();
+    }
+
+    match /customExperiments/{experimentId} {
+      allow get: if isValidId(experimentId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isValidId(experimentId) && isAdmin() &&
+        isValidCustomExperiment(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(experimentId) && isAdmin() &&
+        isValidCustomExperiment(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'module', 'objective', 'components', 'workingPrinciple',
+          'steps', 'expectedObservations', 'applications', 'diagramUrl', 'published', 'updatedAt'
+        ]);
+      allow delete: if isValidId(experimentId) && isAdmin();
+    }
+
+    match /customProjects/{projectId} {
+      allow get: if isValidId(projectId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isValidId(projectId) && isAdmin() &&
+        isValidCustomProject(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(projectId) && isAdmin() &&
+        isValidCustomProject(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'difficulty', 'overview', 'problemStatement', 'components',
+          'workingExplanation', 'applications', 'expectedOutcome', 'safetyNote', 'imageUrl', 'published', 'updatedAt'
+        ]);
+      allow delete: if isValidId(projectId) && isAdmin();
+    }
+
+    match /customQuizzes/{quizId} {
+      allow get: if isValidId(quizId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isValidId(quizId) && isAdmin() &&
+        isValidCustomQuiz(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(quizId) && isAdmin() &&
+        isValidCustomQuiz(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'subject', 'question', 'options', 'correctIndex', 'explanation', 'published', 'updatedAt'
+        ]);
+      allow delete: if isValidId(quizId) && isAdmin();
+    }
+
+    match /customResources/{resourceId} {
+      allow get: if isValidId(resourceId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isValidId(resourceId) && isAdmin() &&
+        isValidCustomResource(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(resourceId) && isAdmin() &&
+        isValidCustomResource(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'summary', 'url', 'imageUrl', 'published', 'updatedAt'
+        ]);
+      allow delete: if isValidId(resourceId) && isAdmin();
+    }
+  }
+}

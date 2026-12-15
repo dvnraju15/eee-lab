@@ -1,0 +1,294 @@
+{
+  "entities": {
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Student learning profile, academic year, and tracked learning progress.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the student.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Student display name.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "academicYear": {
+          "type": "string",
+          "description": "Current academic year or track.",
+          "enum": ["1st Year", "2nd Year", "3rd Year", "4th Year", "Diploma", "Enthusiast"]
+        },
+        "completedExperiments": {
+          "type": "array",
+          "description": "Bounded list of completed experiment IDs (max 100)."
+        },
+        "savedLessons": {
+          "type": "array",
+          "description": "Bounded list of saved subject or lesson IDs (max 100)."
+        },
+        "bookmarkedProjects": {
+          "type": "array",
+          "description": "Bounded list of bookmarked engineering project IDs (max 100)."
+        },
+        "recentlyViewed": {
+          "type": "array",
+          "description": "Bounded list of recently viewed topic keys (max 20)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of profile creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update."
+        }
+      },
+      "required": ["uid", "displayName", "academicYear", "completedExperiments", "savedLessons", "bookmarkedProjects", "recentlyViewed", "createdAt", "updatedAt"]
+    },
+    "StudentPrivateInfo": {
+      "title": "StudentPrivateInfo",
+      "description": "Isolated PII record containing the student's verified email address.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the student.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Student email address.",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Update server timestamp."
+        }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "QuizAttempt": {
+      "title": "QuizAttempt",
+      "description": "Recorded score for a completed subject or experiment quiz.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the student.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "quizId": {
+          "type": "string",
+          "description": "Identifier of the quiz set.",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "quizTitle": {
+          "type": "string",
+          "description": "Human-readable title of the quiz.",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "subject": {
+          "type": "string",
+          "description": "Subject category.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "score": {
+          "type": "number",
+          "description": "Number of correct answers."
+        },
+        "totalQuestions": {
+          "type": "number",
+          "description": "Total number of questions attempted."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of quiz submission."
+        }
+      },
+      "required": ["uid", "quizId", "quizTitle", "subject", "score", "totalQuestions", "createdAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator grant record.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Admin user UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "grantedBy": {
+          "type": "string",
+          "description": "UID of the granting admin.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Grant timestamp."
+        }
+      },
+      "required": ["uid", "grantedBy", "createdAt"]
+    },
+    "CustomSubject": {
+      "title": "CustomSubject",
+      "description": "Admin-published academic subject module.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "year": { "type": "string", "enum": ["First Year", "Second Year", "Third Year", "Fourth Year"] },
+        "summary": { "type": "string", "minLength": 5, "maxLength": 600 },
+        "practicalFocus": { "type": "string", "minLength": 5, "maxLength": 600 },
+        "applications": { "type": "array", "description": "Bounded list of real-world applications (max 15)." },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "year", "summary", "practicalFocus", "applications", "published", "createdBy", "createdAt", "updatedAt"]
+    },
+    "CustomExperiment": {
+      "title": "CustomExperiment",
+      "description": "Admin-published virtual lab experiment.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "module": { "type": "string", "enum": ["Basic Electrical", "Electronics", "Electrical Machines", "Power Electronics"] },
+        "objective": { "type": "string", "minLength": 5, "maxLength": 500 },
+        "components": { "type": "array", "description": "Bounded list of required components (max 20)." },
+        "workingPrinciple": { "type": "string", "minLength": 5, "maxLength": 1200 },
+        "steps": { "type": "array", "description": "Bounded list of experiment steps (max 15)." },
+        "expectedObservations": { "type": "string", "minLength": 5, "maxLength": 800 },
+        "applications": { "type": "array", "description": "Bounded list of practical applications (max 15)." },
+        "diagramUrl": { "type": "string", "maxLength": 400 },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "module", "objective", "components", "workingPrinciple", "steps", "expectedObservations", "applications", "published", "createdBy", "createdAt", "updatedAt"]
+    },
+    "CustomProject": {
+      "title": "CustomProject",
+      "description": "Admin-published engineering project guide.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "difficulty": { "type": "string", "enum": ["Beginner", "Intermediate", "Advanced"] },
+        "overview": { "type": "string", "minLength": 5, "maxLength": 600 },
+        "problemStatement": { "type": "string", "minLength": 5, "maxLength": 600 },
+        "components": { "type": "array", "description": "Bounded list of components (max 20)." },
+        "workingExplanation": { "type": "string", "minLength": 5, "maxLength": 1200 },
+        "applications": { "type": "array", "description": "Bounded list of applications (max 15)." },
+        "expectedOutcome": { "type": "string", "minLength": 5, "maxLength": 600 },
+        "safetyNote": { "type": "string", "minLength": 5, "maxLength": 400 },
+        "imageUrl": { "type": "string", "maxLength": 400 },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "difficulty", "overview", "problemStatement", "components", "workingExplanation", "applications", "expectedOutcome", "safetyNote", "published", "createdBy", "createdAt", "updatedAt"]
+    },
+    "CustomQuizQuestion": {
+      "title": "CustomQuizQuestion",
+      "description": "Admin-published knowledge-check question.",
+      "type": "object",
+      "properties": {
+        "subject": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "question": { "type": "string", "minLength": 5, "maxLength": 400 },
+        "options": { "type": "array", "description": "Four answer choices." },
+        "correctIndex": { "type": "number" },
+        "explanation": { "type": "string", "minLength": 5, "maxLength": 600 },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["subject", "question", "options", "correctIndex", "explanation", "published", "createdBy", "createdAt", "updatedAt"]
+    },
+    "CustomResource": {
+      "title": "CustomResource",
+      "description": "Admin-published practical learning resource.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "summary": { "type": "string", "minLength": 5, "maxLength": 600 },
+        "url": { "type": "string", "maxLength": 400 },
+        "imageUrl": { "type": "string", "maxLength": 400 },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "summary", "published", "createdBy", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/StudentProfile" },
+      "description": "Non-PII student learning progress and bookmarks."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/StudentPrivateInfo" },
+      "description": "Isolated PII email record readable only by owner or admin."
+    },
+    "/users/{userId}/quizAttempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/QuizAttempt" },
+      "description": "Student quiz attempt history."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Authorized admin UID documents."
+    },
+    "/customSubjects/{subjectId}": {
+      "schema": { "$ref": "#/entities/CustomSubject" },
+      "description": "Admin-managed additional subjects."
+    },
+    "/customExperiments/{experimentId}": {
+      "schema": { "$ref": "#/entities/CustomExperiment" },
+      "description": "Admin-managed additional experiments."
+    },
+    "/customProjects/{projectId}": {
+      "schema": { "$ref": "#/entities/CustomProject" },
+      "description": "Admin-managed additional engineering projects."
+    },
+    "/customQuizzes/{quizId}": {
+      "schema": { "$ref": "#/entities/CustomQuizQuestion" },
+      "description": "Admin-managed additional quiz questions."
+    },
+    "/customResources/{resourceId}": {
+      "schema": { "$ref": "#/entities/CustomResource" },
+      "description": "Admin-managed practical learning resources."
+    }
+  }
+}
